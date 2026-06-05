@@ -1,0 +1,6 @@
+interface:
+  display_name: "Travel Agent"
+  short_description: "Query your travel history and geotagged photo locations"
+  icon_small: "./assets/travelagent-small.svg"
+  icon_large: "./assets/travelagent.png"
+  default_prompt: "Use $travelagent to answer questions about my travel history."
