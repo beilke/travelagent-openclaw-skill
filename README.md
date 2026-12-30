@@ -1,60 +1,65 @@
-# Travel Agent OpenClaw Skill
+# Travel Agent skill for OpenClaw
 
-An [OpenClaw](https://openclaw.ai) skill that answers natural language questions about
-your travel history using the [Travel Agent AI](https://github.com/beilke/photos_heatmap_viewer)
-and your geotagged photo library.
-
-## Example prompts
+Ask [OpenClaw](https://openclaw.ai) about your travels. The answers come from the places and dates of your own photos in
+[Travel Agent](https://travelagent.beilke.com.br).
 
 - "Have I been to Japan?"
-- "Which UNESCO sites haven't I visited in Italy?"
-- "Where did I take photos in Europe in 2023?"
-- "What countries have I visited?"
-- "Compare my trips to Asia vs South America"
+- "Where did I go in 2023?"
+- "Which UNESCO sites in Italy haven't I seen?"
+- "How many countries have I visited?"
 
-## Setup
+[SKILL.md](SKILL.md) has the options, the rules for the assistant and the settings.
 
-### 1. Deploy the Travel Agent backend
+## Install
 
-The Travel Agent AI (`photos_heatmap_viewer`) must be running and accessible.
-It exposes a `/api/skill/query` endpoint that this skill calls.
+You need Python 3.9 or newer, no other packages, and an account at [Travel Agent](https://travelagent.beilke.com.br).
 
-### 2. Install the skill in OpenClaw
-
-Copy this skill directory into your OpenClaw skills folder:
-
-```
-<openclaw-data>/agents/main/agent/codex-home/skills/travelagent/
+```sh
+openclaw skills install git:beilke/travelagent-openclaw-skill
 ```
 
-### 3. Configure environment variables
+Or clone it into the skills folder of your OpenClaw; the folder must be named `travelagent`:
 
-In your OpenClaw environment settings, add:
-
-```
-TRAVELAGENT_API_KEY=<your key from Travel Agent → Settings → OpenClaw>
-TRAVELAGENT_URL=https://your-travelagent-instance
+```sh
+git clone https://github.com/beilke/travelagent-openclaw-skill travelagent
 ```
 
-Reload OpenClaw — the skill appears automatically.
+Then follow [Setup](SKILL.md#setup) and look at the result with `openclaw skills check`.
+The settings in `openclaw.json` do not reach a sandboxed agent, see
+[Skills config](https://docs.openclaw.ai/tools/skills-config).
 
-## Environment variables
+## Update
 
-| Variable               | Required | Default                      | Description                           |
-|------------------------|----------|------------------------------|---------------------------------------|
-| `TRAVELAGENT_API_KEY`  | ✅       | —                            | Personal key from Travel Agent Settings |
-| `TRAVELAGENT_URL`      | ✅       | —                            | Base URL of your Travel Agent instance |
-| `TRAVELAGENT_AUTH_URL` | No       | `https://auth.beilke.com.br` | Auth service URL override             |
+- Installed with `openclaw`: run the install command again with `--force`. `openclaw skills update` does not
+  cover skills from git.
+- Cloned: `git pull` in the folder of the skill.
 
-## CLI usage
+## How it works
 
-```bash
-python scripts/query_travel.py --query "Have I been to Japan?"
+1. `POST /api/openclaw/skill/authenticate` at Accounts: your key becomes a sign-in that is valid for one hour.
+2. `POST /api/skill/query` at Travel Agent: the question, answered from your own photos.
 
-# Continue a conversation (pass the UUID printed by the previous call)
-python scripts/query_travel.py --query "What about South Korea?" --conversation-id <uuid>
+The key is read from the environment and sent only to the sign-in address. The script uses https only and follows
+no redirects, so the key and the sign-in cannot end up at another address.
+
+## Problems
+
+| Message | What to do |
+| --- | --- |
+| `..._API_KEY is not set` | Follow [Setup](SKILL.md#setup) |
+| `The key in ... is wrong or no longer valid` | Create a new key and set it in both skills, KiPlaylist and Travel Agent |
+| `You have used all AI tokens of your plan` | They renew with your next billing period |
+| `Your account has no access to Travel Agent` | Sign in to Travel Agent once and check your plan |
+
+## Development
+
+```sh
+python3 -m unittest discover -s tests
 ```
+
+The tests use a fake app on your computer: no network, no key. `scripts/app_client.py` and `tests/fake_app.py` are
+the same in [kiplaylist-openclaw-skill](https://github.com/beilke/kiplaylist-openclaw-skill): change them in both.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE)
